@@ -142,18 +142,22 @@ def refresh_betting_lines(request):
         return redirect('dashboard')
 
     try:
-        result = sync_breakingpoint_stats(season=season, player_tags=player_tags)
+        result = sync_breakingpoint_stats(
+            season=season, player_tags=player_tags, discover_season=True,
+        )
     except BreakingPointError as exc:
         messages.error(request, f'Breaking Point sync failed: {exc}')
         return redirect('dashboard')
 
+    season = result.season or season
     if result.fetched_count == 0:
         messages.warning(request, f'No Breaking Point stats found for season {season}.')
     else:
         messages.success(
             request,
             f'Synced {result.games_created} new games, {result.players_created} new '
-            f'players, and {result.stats_written} player-game stat rows.',
+            f'players for season {season}. Player stats: {result.stats_created} new, '
+            f'{result.stats_written - result.stats_created} updated.',
         )
 
     return redirect('dashboard')
