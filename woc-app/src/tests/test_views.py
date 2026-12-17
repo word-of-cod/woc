@@ -434,7 +434,7 @@ class RefreshBettingLinesViewTests(TestCase):
 
         response = self.client.post(reverse('refresh_betting_lines'), follow=True)
 
-        mock_sync.assert_called_once_with(season=2026, player_tags=['Huke'])
+        mock_sync.assert_called_once_with(season=2026, player_tags=['Huke'], discover_season=True)
         self.assertRedirects(response, reverse('dashboard'))
         messages = list(response.context['messages'])
         self.assertEqual(len(messages), 1)

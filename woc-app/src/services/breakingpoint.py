@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 
 from ..breakingpoint_client import BreakingPointClient
@@ -39,6 +40,8 @@ class BreakingPointSyncResult:
     games_created: int = 0
     players_created: int = 0
     stats_written: int = 0
+    stats_created: int = 0
+    season: int | None = None
     warnings: list[str] = field(default_factory=list)
 
 
@@ -48,6 +51,7 @@ def sync_breakingpoint_stats(
     season: int,
     player_tags: list[str] | None = None,
     pro_teams_only: bool = False,
+    discover_season: bool = False,
 ) -> BreakingPointSyncResult:
     """Pull Breaking Point player stats and upsert them into the local schema.
 
@@ -59,12 +63,16 @@ def sync_breakingpoint_stats(
         raise ValueError('At least one player tag is required.')
 
     client = BreakingPointClient()
+    if discover_season and player_tags:
+        season = client.latest_player_season(
+            season=season, player_tags=player_tags, max_season=timezone.now().year + 1,
+        )
     stats = client.fetch_player_stats(
         season_id=season,
         player_tags=None if pro_teams_only else player_tags,
     )
 
-    result = BreakingPointSyncResult(fetched_count=len(stats))
+    result = BreakingPointSyncResult(fetched_count=len(stats), season=season)
     if not stats:
         scope = 'pro teams' if pro_teams_only else f'players={player_tags}'
         result.warnings.append(
@@ -182,7 +190,7 @@ def sync_breakingpoint_stats(
             team_name = teams_by_id.get(row['team_id'], {}).get(
                 'name', f"Team {row['team_id']}"
             )
-            PlayerGameStat.objects.update_or_create(
+            _, stat_created = PlayerGameStat.objects.update_or_create(
                 player=player,
                 game=game,
                 defaults={
@@ -192,5 +200,6 @@ def sync_breakingpoint_stats(
                 },
             )
             result.stats_written += 1
+            result.stats_created += int(stat_created)
 
     return result
