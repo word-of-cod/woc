@@ -147,9 +147,9 @@
             </div>
             <div class="divide-y divide-neutral-800">
                 {% for match in upcoming_matches %}
-                <div class="flex items-center justify-between px-5 py-4">
-                    <p class="font-medium text-neutral-200">{{ match.team_name }} vs. {{ match.opponent_name }}</p>
-                    <time class="text-sm text-neutral-400" datetime="{{ match.scheduled_at|date:'c' }}">
+                <div class="flex items-center justify-between gap-3 px-5 py-4">
+                    <p class="min-w-0 font-medium text-neutral-200">{{ match.team_name }} vs. {{ match.opponent_name }}</p>
+                    <time class="shrink-0 text-sm text-neutral-400" datetime="{{ match.scheduled_at|date:'c' }}">
                         {{ match.scheduled_at|date:"M j, g:i A" }}
                     </time>
                 </div>
