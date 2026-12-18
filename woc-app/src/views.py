@@ -1,6 +1,9 @@
 from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .algorithm import find_edges
@@ -11,6 +14,7 @@ from .pro_teams import PRO_TEAM_NAMES, normalize_team_name
 from .selectors import (
     games_for_matches_page,
     known_player_tags,
+    latest_roster_season,
     latest_season,
     live_underdog_markets,
     map_mode_splits_for_season,
@@ -142,6 +146,13 @@ def dashboard(request):
 
 @require_POST
 def refresh_betting_lines(request):
+    # Each sync spends Breaking Point API quota and writes to the database, so
+    # only staff may trigger it. Everyone else goes to the login page, which
+    # sends them back to the dashboard: this URL is POST-only, so returning
+    # here after logging in would just be a 405.
+    if not request.user.is_staff:
+        return redirect_to_login(reverse('dashboard'), login_url='login')
+
     season = latest_season()
     player_tags = known_player_tags()
 
@@ -175,11 +186,22 @@ def refresh_betting_lines(request):
     return redirect('dashboard')
 
 
-def players(request):
+def requested_season(request) -> int:
+    """Season from ?season=, else the newest season the pages can show.
+
+    Prefer the newest season with a roster: Breaking Point sync can create
+    stages for a new season before anyone has entered its rosters, and
+    defaulting to that season would show empty pages.
+    """
+    default = latest_roster_season() or latest_season() or timezone.now().year
     try:
-        season = int(request.GET.get('season', 2026))
+        return int(request.GET.get('season', default))
     except (TypeError, ValueError):
-        season = 2026
+        return default
+
+
+def players(request):
+    season = requested_season(request)
 
     players_by_team = {
         normalize_team_name(team_name): {
@@ -232,10 +254,7 @@ def players(request):
 
 
 def teams(request):
-    try:
-        season = int(request.GET.get('season', latest_season() or 2026))
-    except (TypeError, ValueError):
-        season = latest_season() or 2026
+    season = requested_season(request)
 
     teams = team_summaries_for_season(season=season)
     for placement, team in enumerate(teams, start=1):

@@ -14,12 +14,14 @@
             </p>
         </div>
 
+        {% if user.is_staff %}
         <form method="post" action="{% url 'refresh_betting_lines' %}">
             {% csrf_token %}
             <button type="submit" class="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-400/20">
                 Update betting lines
             </button>
         </form>
+        {% endif %}
     </div>
 
     <!-- Map picker -->
@@ -145,9 +147,9 @@
             </div>
             <div class="divide-y divide-neutral-800">
                 {% for match in upcoming_matches %}
-                <div class="flex items-center justify-between px-5 py-4">
-                    <p class="font-medium text-neutral-200">{{ match.team_name }} vs. {{ match.opponent_name }}</p>
-                    <time class="text-sm text-neutral-400" datetime="{{ match.scheduled_at|date:'c' }}">
+                <div class="flex items-center justify-between gap-3 px-5 py-4">
+                    <p class="min-w-0 font-medium text-neutral-200">{{ match.team_name }} vs. {{ match.opponent_name }}</p>
+                    <time class="shrink-0 text-sm text-neutral-400" datetime="{{ match.scheduled_at|date:'c' }}">
                         {{ match.scheduled_at|date:"M j, g:i A" }}
                     </time>
                 </div>

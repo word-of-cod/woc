@@ -20,12 +20,12 @@
     <div class="space-y-6">
         {% for team in team_groups %}
         <article id="team-{{ team.name|slugify }}" class="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 shadow-xl shadow-black/10">
-            <header class="flex items-center justify-between border-b border-neutral-800 px-5 py-4">
+            <header class="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 py-4 sm:px-5">
                 <div class="flex items-center gap-3">
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-sky-400/10 text-xs font-bold text-sky-300">#{{ team.placement }}</span>
                     <h3 class="text-lg font-semibold text-white">{{ team.name }}</h3>
                 </div>
-                <span class="text-xs uppercase tracking-wider text-neutral-500">
+                <span class="shrink-0 text-xs uppercase tracking-wider text-neutral-500">
                     {{ team.players|length }} player{{ team.players|length|pluralize }}
                 </span>
             </header>
@@ -41,32 +41,32 @@
                     </colgroup>
                     <thead class="bg-neutral-950/40 text-xs uppercase tracking-wider text-neutral-500">
                         <tr>
-                            <th class="px-5 py-3 font-medium">Player</th>
-                            <th class="px-5 py-3 text-center font-medium">Maps</th>
-                            <th class="px-5 py-3 text-center font-medium">Kills</th>
-                            <th class="px-5 py-3 text-center font-medium">Deaths</th>
-                            <th class="px-5 py-3 text-center font-medium">K/D</th>
+                            <th class="px-3 py-3 sm:px-5 font-medium">Player</th>
+                            <th class="px-3 py-3 sm:px-5 text-center font-medium">Maps</th>
+                            <th class="px-3 py-3 sm:px-5 text-center font-medium">Kills</th>
+                            <th class="px-3 py-3 sm:px-5 text-center font-medium">Deaths</th>
+                            <th class="px-3 py-3 sm:px-5 text-center font-medium">K/D</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-neutral-800">
                         {% for player in team.players %}
                         <tr class="transition hover:bg-neutral-800/40">
-                            <td class="px-5 py-4 font-semibold text-neutral-100">{{ player.name }}</td>
-                            <td class="px-5 py-4 text-center text-neutral-300">{{ player.games_played }}</td>
-                            <td class="px-5 py-4 text-center text-emerald-300">{{ player.total_kills }}</td>
-                            <td class="px-5 py-4 text-center text-rose-300">{{ player.total_deaths }}</td>
-                            <td class="px-5 py-4 text-center font-semibold text-sky-300">
+                            <td class="px-3 py-4 sm:px-5 font-semibold text-neutral-100">{{ player.name }}</td>
+                            <td class="px-3 py-4 sm:px-5 text-center text-neutral-300">{{ player.games_played }}</td>
+                            <td class="px-3 py-4 sm:px-5 text-center text-emerald-300">{{ player.total_kills }}</td>
+                            <td class="px-3 py-4 sm:px-5 text-center text-rose-300">{{ player.total_deaths }}</td>
+                            <td class="px-3 py-4 sm:px-5 text-center font-semibold text-sky-300">
                                 {% if player.kill_death_ratio is not None %}{{ player.kill_death_ratio|floatformat:2 }}{% else %}&mdash;{% endif %}
                             </td>
                         </tr>
                         <tr class="bg-neutral-950/30">
-                            <td colspan="5" class="px-5 py-0">
+                            <td colspan="5" class="px-3 py-0 sm:px-5">
                                 <details class="group py-3">
                                     <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wider text-neutral-500 transition hover:text-sky-300">
                                         View map and mode breakdown
                                     </summary>
                                     <div class="mt-3 overflow-x-auto rounded-xl border border-neutral-800">
-                                        <table class="w-full table-fixed text-left text-xs">
+                                        <table class="w-full min-w-[26rem] table-fixed text-left text-xs">
                                             <colgroup>
                                                 <col class="w-1/4">
                                                 <col class="w-1/4">
@@ -77,23 +77,23 @@
                                             </colgroup>
                                             <thead class="bg-neutral-900 uppercase tracking-wider text-neutral-500">
                                                 <tr>
-                                                    <th class="px-4 py-2 font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="0">Map <span data-sort-indicator>&harr;</span></button></th>
-                                                    <th class="px-4 py-2 font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="1">Mode <span data-sort-indicator>&harr;</span></button></th>
-                                                    <th class="px-4 py-2 text-center font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="2" data-sort-type="number">Maps <span data-sort-indicator>&harr;</span></button></th>
-                                                    <th class="px-4 py-2 text-center font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="3" data-sort-type="number">Kills <span data-sort-indicator>&harr;</span></button></th>
-                                                    <th class="px-4 py-2 text-center font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="4" data-sort-type="number">Deaths <span data-sort-indicator>&harr;</span></button></th>
-                                                    <th class="px-4 py-2 text-center font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="5" data-sort-type="number">K/D <span data-sort-indicator>&harr;</span></button></th>
+                                                    <th class="px-2 py-2 sm:px-4 font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="0">Map <span data-sort-indicator>&harr;</span></button></th>
+                                                    <th class="px-2 py-2 sm:px-4 font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="1">Mode <span data-sort-indicator>&harr;</span></button></th>
+                                                    <th class="px-2 py-2 sm:px-4 text-center font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="2" data-sort-type="number">Maps <span data-sort-indicator>&harr;</span></button></th>
+                                                    <th class="px-2 py-2 sm:px-4 text-center font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="3" data-sort-type="number">Kills <span data-sort-indicator>&harr;</span></button></th>
+                                                    <th class="px-2 py-2 sm:px-4 text-center font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="4" data-sort-type="number">Deaths <span data-sort-indicator>&harr;</span></button></th>
+                                                    <th class="px-2 py-2 sm:px-4 text-center font-medium"><button type="button" class="inline-flex cursor-pointer items-center gap-1 hover:text-sky-300" data-sort-column="5" data-sort-type="number">K/D <span data-sort-indicator>&harr;</span></button></th>
                                                 </tr>
                                             </thead>
                                             <tbody class="divide-y divide-neutral-800 text-neutral-300" data-sortable-breakdown>
                                                 {% for split in player.map_mode_splits %}
                                                 <tr data-split-row>
-                                                    <td class="px-4 py-2 font-medium text-neutral-200" data-sort-value="{{ split.game__pool_entry__game_map__name }}">{{ split.game__pool_entry__game_map__name }}</td>
-                                                    <td class="px-4 py-2" data-sort-value="{{ split.game__pool_entry__mode__name }}">{{ split.game__pool_entry__mode__name }}</td>
-                                                    <td class="px-4 py-2 text-center" data-sort-value="{{ split.maps_played }}">{{ split.maps_played }}</td>
-                                                    <td class="px-4 py-2 text-center text-emerald-300" data-sort-value="{{ split.total_kills }}">{{ split.total_kills }}</td>
-                                                    <td class="px-4 py-2 text-center text-rose-300" data-sort-value="{{ split.total_deaths }}">{{ split.total_deaths }}</td>
-                                                    <td class="px-4 py-2 text-center font-semibold text-sky-300" data-sort-value="{% if split.kill_death_ratio is not None %}{{ split.kill_death_ratio }}{% else %}-1{% endif %}">
+                                                    <td class="px-2 py-2 sm:px-4 font-medium text-neutral-200" data-sort-value="{{ split.game__pool_entry__game_map__name }}">{{ split.game__pool_entry__game_map__name }}</td>
+                                                    <td class="px-2 py-2 sm:px-4" data-sort-value="{{ split.game__pool_entry__mode__name }}">{{ split.game__pool_entry__mode__name }}</td>
+                                                    <td class="px-2 py-2 sm:px-4 text-center" data-sort-value="{{ split.maps_played }}">{{ split.maps_played }}</td>
+                                                    <td class="px-2 py-2 sm:px-4 text-center text-emerald-300" data-sort-value="{{ split.total_kills }}">{{ split.total_kills }}</td>
+                                                    <td class="px-2 py-2 sm:px-4 text-center text-rose-300" data-sort-value="{{ split.total_deaths }}">{{ split.total_deaths }}</td>
+                                                    <td class="px-2 py-2 sm:px-4 text-center font-semibold text-sky-300" data-sort-value="{% if split.kill_death_ratio is not None %}{{ split.kill_death_ratio }}{% else %}-1{% endif %}">
                                                         {% if split.kill_death_ratio is not None %}{{ split.kill_death_ratio|floatformat:2 }}{% else %}&mdash;{% endif %}
                                                     </td>
                                                 </tr>

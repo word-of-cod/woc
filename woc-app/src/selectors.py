@@ -113,6 +113,16 @@ def latest_season() -> int | None:
     )
 
 
+def latest_roster_season() -> int | None:
+    """Newest season with a curated roster; the Players/Teams pages need one."""
+    return (
+        ProfessionalRoster.objects
+        .order_by('-season')
+        .values_list('season', flat=True)
+        .first()
+    )
+
+
 def known_player_tags() -> list[str]:
     return list(Player.objects.order_by('name').values_list('name', flat=True))
 

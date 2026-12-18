@@ -1,5 +1,7 @@
 from unittest.mock import MagicMock
 
+import requests
+
 from django.test import TestCase, override_settings
 
 from src.breakingpoint_client import BreakingPointClient, BreakingPointError, PAGE_SIZE
@@ -88,6 +90,50 @@ class BreakingPointClientPaginationTests(TestCase):
 
         with self.assertRaises(BreakingPointError):
             client.fetch_all('widgets', {'select': '*'})
+
+
+    def test_fetch_all_wraps_server_errors(self):
+        session = MagicMock()
+        session.get.return_value = make_response(503, {'message': 'down'})
+        client = make_client(session)
+
+        with self.assertRaisesMessage(BreakingPointError, 'HTTP 503'):
+            client.fetch_all('widgets', {'select': '*'})
+
+    def test_fetch_all_wraps_connection_errors(self):
+        session = MagicMock()
+        session.get.side_effect = requests.ConnectionError('connection refused')
+        client = make_client(session)
+
+        with self.assertRaisesMessage(BreakingPointError, 'Could not reach'):
+            client.fetch_all('widgets', {'select': '*'})
+
+    def test_fetch_all_wraps_invalid_json(self):
+        response = make_response(200, None)
+        response.json.side_effect = ValueError('not json')
+        session = MagicMock()
+        session.get.return_value = response
+        client = make_client(session)
+
+        with self.assertRaisesMessage(BreakingPointError, 'invalid JSON'):
+            client.fetch_all('widgets', {'select': '*'})
+
+
+class BreakingPointClientRangeEndTests(TestCase):
+    def test_range_past_the_end_after_exactly_full_page_ends_pagination(self):
+        # When a table holds exactly PAGE_SIZE rows, the next ranged request
+        # starts past the end; PostgREST answers 416, which means "no more rows".
+        full_page = [{'id': i} for i in range(PAGE_SIZE)]
+        session = MagicMock()
+        session.get.side_effect = [
+            make_response(206, full_page),
+            make_response(416, {'message': 'Requested range not satisfiable'}),
+        ]
+        client = make_client(session)
+
+        rows = client.fetch_all('widgets', {'select': '*'})
+
+        self.assertEqual(len(rows), PAGE_SIZE)
 
 
 class BreakingPointClientQueryBuildingTests(TestCase):
