@@ -64,6 +64,20 @@ class BreakingPointClient:
             start += PAGE_SIZE
         return rows
 
+    def latest_player_season(self, *, season, player_tags, max_season):
+        # Other esports share this table and can have non-year IDs like 10000.
+        if season >= max_season:
+            return season
+        tags = ','.join(f'"{tag}"' for tag in player_tags)
+        rows = self.fetch_all('player_stats', {
+            'select': 'season_id',
+            'and': f'(season_id.gt.{season},season_id.lte.{max_season})',
+            'player_tag': f'in.({tags})',
+            'order': 'season_id.desc',
+            'limit': 1,
+        })
+        return rows[0]['season_id'] if rows else season
+
     def fetch_player_stats(
         self,
         *,

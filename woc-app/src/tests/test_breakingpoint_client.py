@@ -37,6 +37,17 @@ class BreakingPointClientCredentialTests(TestCase):
 
 
 class BreakingPointClientPaginationTests(TestCase):
+    def test_season_rollover_and_empty_offseason(self):
+        session = MagicMock()
+        session.get.side_effect = [
+            make_response(200, []), make_response(200, [{'season_id': 2027}]),
+        ]
+        client = make_client(session)
+        for expected in (2026, 2027):
+            self.assertEqual(client.latest_player_season(
+                season=2026, player_tags=['Huke'], max_season=2027,
+            ), expected)
+
     def test_fetch_all_stops_on_short_page(self):
         session = MagicMock()
         session.get.return_value = make_response(200, [{'id': 1}, {'id': 2}])
