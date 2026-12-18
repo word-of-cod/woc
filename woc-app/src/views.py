@@ -13,6 +13,7 @@ from .pro_teams import PRO_TEAM_NAMES, normalize_team_name
 from .selectors import (
     games_for_matches_page,
     known_player_tags,
+    latest_roster_season,
     latest_season,
     live_underdog_markets,
     map_mode_splits_for_season,
@@ -181,8 +182,13 @@ def refresh_betting_lines(request):
 
 
 def requested_season(request) -> int:
-    """Season from ?season=, falling back to the newest season with data."""
-    default = latest_season() or timezone.now().year
+    """Season from ?season=, else the newest season the pages can show.
+
+    Prefer the newest season with a roster: Breaking Point sync can create
+    stages for a new season before anyone has entered its rosters, and
+    defaulting to that season would show empty pages.
+    """
+    default = latest_roster_season() or latest_season() or timezone.now().year
     try:
         return int(request.GET.get('season', default))
     except (TypeError, ValueError):

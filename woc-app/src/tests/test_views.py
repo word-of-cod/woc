@@ -369,6 +369,19 @@ class TeamsViewTests(TestCase):
             team='OpTic Texas',
         )
 
+    def test_teams_page_ignores_new_season_without_roster(self):
+        CompetitionStage.objects.create(
+            name='Major 1',
+            season=2027,
+            start_date=date(2027, 1, 1),
+            end_date=date(2027, 2, 28),
+        )
+
+        response = self.client.get(reverse('teams'))
+
+        self.assertEqual(response.context['season'], 2026)
+        self.assertTrue(response.context['has_team_stats'])
+
     def test_teams_page_displays_derived_team_stats(self):
         response = self.client.get(reverse('teams'))
 

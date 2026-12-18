@@ -92,7 +92,7 @@ class PlayersViewTests(TestCase):
             'No 2026 player data imported for this team.',
         )
 
-    def test_players_page_defaults_to_latest_season_with_data(self):
+    def test_players_page_ignores_new_season_without_roster(self):
         CompetitionStage.objects.create(
             name='Major 1',
             season=2027,
@@ -102,7 +102,25 @@ class PlayersViewTests(TestCase):
 
         response = self.client.get(reverse('players'))
 
+        self.assertEqual(response.context['season'], 2026)
+        self.assertContains(response, 'Dashy')
+
+    def test_players_page_switches_once_new_season_has_roster(self):
+        ProfessionalRoster.objects.create(
+            season=2027,
+            team_name='OpTic Texas',
+            player=Player.objects.get(name='Dashy'),
+            display_order=1,
+        )
+
+        response = self.client.get(reverse('players'))
+
         self.assertEqual(response.context['season'], 2027)
+
+    def test_players_page_honors_explicit_season(self):
+        response = self.client.get(reverse('players'), {'season': '2025'})
+
+        self.assertEqual(response.context['season'], 2025)
 
     def test_players_page_ignores_invalid_season(self):
         response = self.client.get(reverse('players'), {'season': 'abc'})
