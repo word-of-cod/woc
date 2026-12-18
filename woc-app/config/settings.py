@@ -20,6 +20,17 @@ def env_bool(name, default):
         return default
     return value.strip().lower() in ('1', 'true', 'yes', 'on')
 
+
+def env_int(name, default):
+    """Like env_bool: unset or empty (e.g. `NAME=` copied from .env.template) means default."""
+    value = os.environ.get(name)
+    if value is None or value.strip() == '':
+        return default
+    try:
+        return int(value)
+    except ValueError:
+        raise ImproperlyConfigured(f'{name} must be a whole number, got {value!r}.') from None
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -80,7 +91,7 @@ SECURE_REDIRECT_EXEMPT = [r'^healthz/$']
 SESSION_COOKIE_SECURE = env_bool('DJANGO_SECURE_COOKIES', not DEBUG)
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 # Start HSTS small; raise to 31536000 (1 year) once HTTPS is confirmed stable.
-SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', 0 if DEBUG else 3600))
+SECURE_HSTS_SECONDS = env_int('DJANGO_SECURE_HSTS_SECONDS', 0 if DEBUG else 3600)
 # includeSubDomains/preload are deliberately off: the site lives on a shared
 # host domain whose subdomains we don't control, and preload is hard to undo.
 SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
@@ -168,8 +179,8 @@ AUTHENTICATION_BACKENDS = [
     'axes.backends.AxesStandaloneBackend',
     'django.contrib.auth.backends.ModelBackend',
 ]
-AXES_FAILURE_LIMIT = int(os.environ.get('AXES_FAILURE_LIMIT', 5))
-AXES_COOLOFF_TIME = timedelta(minutes=int(os.environ.get('AXES_COOLOFF_MINUTES', 15)))
+AXES_FAILURE_LIMIT = env_int('AXES_FAILURE_LIMIT', 5)
+AXES_COOLOFF_TIME = timedelta(minutes=env_int('AXES_COOLOFF_MINUTES', 15))
 # Lock a username only from the IP that keeps failing, so a stranger
 # guessing passwords can't lock real staff out from their own network.
 AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]
