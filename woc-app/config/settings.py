@@ -7,6 +7,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 import os
 import sys
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -53,7 +54,8 @@ if RAILWAY_PUBLIC_DOMAIN:
 
 # Railway's deploy healthcheck calls the app over plain HTTP with this Host.
 # RAILWAY_ENVIRONMENT_NAME is set on every Railway deployment.
-if os.environ.get('RAILWAY_ENVIRONMENT_NAME'):
+ON_RAILWAY = bool(os.environ.get('RAILWAY_ENVIRONMENT_NAME'))
+if ON_RAILWAY:
     ALLOWED_HOSTS.append('healthcheck.railway.app')
 
 CSRF_TRUSTED_ORIGINS = [
@@ -112,6 +114,7 @@ INSTALLED_APPS = [
     'tailwind',
     'theme',
     'src.apps.SrcConfig',
+    'axes',
 ]
 
 if DEBUG:
@@ -129,6 +132,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Must stay last: it turns failed-login lockouts into the lockout page.
+    'axes.middleware.AxesMiddleware',
 ]
 
 if DEBUG:
@@ -152,6 +157,30 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'dashboard'
+LOGOUT_REDIRECT_URL = 'dashboard'
+
+# Login lockout (django-axes). AxesStandaloneBackend must come first so it
+# can refuse locked-out credentials before ModelBackend checks the password.
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+AXES_FAILURE_LIMIT = int(os.environ.get('AXES_FAILURE_LIMIT', 5))
+AXES_COOLOFF_TIME = timedelta(minutes=int(os.environ.get('AXES_COOLOFF_MINUTES', 15)))
+# Lock a username only from the IP that keeps failing, so a stranger
+# guessing passwords can't lock real staff out from their own network.
+AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_TEMPLATE = 'lockout.html'
+AXES_ENABLE_RETRY_AFTER_HEADER = True
+AXES_CLIENT_IP_CALLABLE = 'config.client_ip.client_ip'
+# Behind Railway's proxy REMOTE_ADDR is the proxy, not the visitor; the
+# proxy appends the real client address to X-Forwarded-For. Only trust that
+# header when a proxy is known to set it, or anyone could forge their IP.
+TRUST_X_FORWARDED_FOR = env_bool('DJANGO_TRUST_X_FORWARDED_FOR', ON_RAILWAY)
 
 
 # Database

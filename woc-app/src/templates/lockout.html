@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Too many attempts | Word of COD{% endblock %}
+
+{% block content %}
+<section class="mx-auto w-full max-w-md">
+    <div class="overflow-hidden rounded-2xl border border-rose-500/30 bg-neutral-900 shadow-xl shadow-black/10">
+        <div class="border-b border-neutral-800 px-6 py-5">
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-rose-400">Locked out</p>
+            <h2 class="mt-1 text-2xl font-bold tracking-tight text-white">Too many failed attempts</h2>
+        </div>
+        <div class="space-y-4 px-6 py-6 text-sm text-neutral-300">
+            <p>
+                Logging in{% if username %} as <span class="font-semibold text-white">{{ username }}</span>{% endif %}
+                failed {{ failure_limit }} times, so it's paused from this network.
+            </p>
+            {% if cooloff_timedelta %}
+            <p>Try again in {% widthratio cooloff_timedelta.total_seconds 60 1 %} minutes.</p>
+            {% endif %}
+            <p class="text-neutral-500">
+                If you've forgotten your password, ask another staff member to reset it from the admin.
+            </p>
+            <a href="{% url 'dashboard' %}" class="inline-block rounded-full border border-neutral-700 px-5 py-2.5 font-semibold text-neutral-200 transition hover:border-neutral-500">
+                Back to dashboard
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

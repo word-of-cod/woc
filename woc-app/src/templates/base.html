@@ -43,6 +43,19 @@
                    class="{% if request.resolver_match.url_name == 'teams' %}text-white{% else %}text-neutral-400{% endif %} hover:text-white transition">
                     Teams
                 </a>
+                <span class="h-4 w-px bg-neutral-700" aria-hidden="true"></span>
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'logout' %}" class="flex items-center gap-3">
+                    {% csrf_token %}
+                    <span class="text-neutral-500">{{ user.get_username }}</span>
+                    <button type="submit" class="text-neutral-400 hover:text-white transition">Log out</button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}"
+                   class="{% if request.resolver_match.url_name == 'login' %}text-white{% else %}text-neutral-400{% endif %} hover:text-white transition">
+                    Log in
+                </a>
+                {% endif %}
             </nav>
         </div>
     </header>

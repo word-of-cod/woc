@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Log in | Word of COD{% endblock %}
+
+{% block content %}
+<section class="mx-auto w-full max-w-md">
+    <div class="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 shadow-xl shadow-black/10">
+        <div class="border-b border-neutral-800 px-6 py-5">
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Staff</p>
+            <h2 class="mt-1 text-2xl font-bold tracking-tight text-white">Log in</h2>
+            <p class="mt-1 text-sm text-neutral-400">
+                Staff accounts can sync Breaking Point stats from the dashboard.
+            </p>
+        </div>
+
+        <form method="post" action="{% url 'login' %}" class="space-y-5 px-6 py-6">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            {% if user.is_authenticated and next %}
+            <p class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                You're logged in as {{ user.get_username }}, but that account doesn't have staff access. Log in with a staff account to continue.
+            </p>
+            {% endif %}
+
+            {% if form.non_field_errors %}
+            <div class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+                {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="flex flex-col gap-1.5">
+                <label for="{{ form.username.id_for_label }}" class="text-xs font-medium uppercase tracking-wide text-neutral-500">
+                    Username
+                </label>
+                <input type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}"
+                       value="{{ form.username.value|default_if_none:'' }}"
+                       autocomplete="username" autocapitalize="none" autofocus required
+                       class="w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-200 shadow-inner shadow-black/20 transition hover:border-neutral-600 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/40">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="{{ form.password.id_for_label }}" class="text-xs font-medium uppercase tracking-wide text-neutral-500">
+                    Password
+                </label>
+                <input type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}"
+                       autocomplete="current-password" required
+                       class="w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-200 shadow-inner shadow-black/20 transition hover:border-neutral-600 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/40">
+            </div>
+
+            <button type="submit" class="w-full rounded-full border border-emerald-400/30 bg-emerald-400/10 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-400/20">
+                Log in
+            </button>
+        </form>
+    </div>
+</section>
+{% endblock %}

@@ -1,9 +1,13 @@
 from datetime import date, datetime, timedelta
+
+from axes.utils import reset as axes_reset
+
+from config.client_ip import client_ip
 from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -447,7 +451,7 @@ class RefreshBettingLinesViewTests(TestCase):
         response = self.client.post(reverse('refresh_betting_lines'))
 
         self.assertEqual(response.status_code, 302)
-        self.assertIn(reverse('admin:login'), response['Location'])
+        self.assertIn(reverse('login'), response['Location'])
         mock_sync.assert_not_called()
 
     @patch('src.views.sync_breakingpoint_stats')
@@ -534,3 +538,166 @@ class HealthcheckTests(TestCase):
 
         self.assertEqual(response.status_code, 301)
         self.assertTrue(response['Location'].startswith('https://'))
+
+
+@override_settings(
+    STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'
+        },
+    }
+)
+class LoginViewTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='staff', password='correct-horse-battery', is_staff=True,
+        )
+
+    def test_login_page_renders_and_nav_links_to_it(self):
+        response = self.client.get(reverse('login'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'login.html')
+        self.assertContains(response, f'href="{reverse("login")}"')
+
+    def test_valid_login_redirects_to_dashboard(self):
+        response = self.client.post(
+            reverse('login'),
+            {'username': 'staff', 'password': 'correct-horse-battery'},
+        )
+
+        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
+        self.assertEqual(int(self.client.session['_auth_user_id']), self.user.pk)
+
+    def test_valid_login_honors_next(self):
+        response = self.client.post(
+            reverse('login'),
+            {
+                'username': 'staff',
+                'password': 'correct-horse-battery',
+                'next': reverse('teams'),
+            },
+        )
+
+        self.assertRedirects(response, reverse('teams'), fetch_redirect_response=False)
+
+    def test_login_ignores_offsite_next(self):
+        response = self.client.post(
+            reverse('login'),
+            {
+                'username': 'staff',
+                'password': 'correct-horse-battery',
+                'next': 'https://evil.example.com/',
+            },
+        )
+
+        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
+
+    def test_invalid_login_shows_error(self):
+        response = self.client.post(
+            reverse('login'),
+            {'username': 'staff', 'password': 'wrong'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Please enter a correct username and password')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_logout_requires_post_and_logs_out(self):
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse('dashboard')), 'Log out')
+
+        self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
+        response = self.client.post(reverse('logout'))
+
+        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+
+@override_settings(
+    STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'
+        },
+    },
+    AXES_FAILURE_LIMIT=3,
+    TRUST_X_FORWARDED_FOR=False,
+)
+class LoginLockoutTests(TestCase):
+    password = 'correct-horse-battery'
+
+    def setUp(self):
+        get_user_model().objects.create_user(
+            username='staff', password=self.password, is_staff=True,
+        )
+
+    def tearDown(self):
+        axes_reset()
+
+    def attempt(self, password, ip='203.0.113.10'):
+        return self.client.post(
+            reverse('login'),
+            {'username': 'staff', 'password': password},
+            REMOTE_ADDR=ip,
+        )
+
+    def test_locks_out_after_failure_limit_even_with_correct_password(self):
+        for _ in range(2):
+            self.assertEqual(self.attempt('wrong').status_code, 200)
+
+        locked = self.attempt('wrong')
+        self.assertEqual(locked.status_code, 429)
+        self.assertTemplateUsed(locked, 'lockout.html')
+        self.assertContains(locked, 'Too many failed attempts', status_code=429)
+        self.assertContains(locked, 'Try again in 15 minutes', status_code=429)
+
+        still_locked = self.attempt(self.password)
+        self.assertEqual(still_locked.status_code, 429)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_lockout_is_per_ip(self):
+        for _ in range(3):
+            self.attempt('wrong', ip='203.0.113.10')
+
+        response = self.attempt(self.password, ip='198.51.100.20')
+
+        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
+
+    def test_successful_login_resets_failure_count(self):
+        for _ in range(2):
+            self.attempt('wrong')
+        self.attempt(self.password)
+        self.client.logout()
+
+        for _ in range(2):
+            self.assertEqual(self.attempt('wrong').status_code, 200)
+
+
+class ClientIpTests(TestCase):
+    def make_request(self, **meta):
+        return RequestFactory().get('/', **meta)
+
+    def test_ignores_forwarded_header_unless_trusted(self):
+        request = self.make_request(
+            REMOTE_ADDR='10.0.0.1', HTTP_X_FORWARDED_FOR='1.2.3.4',
+        )
+
+        with self.settings(TRUST_X_FORWARDED_FOR=False):
+            self.assertEqual(client_ip(request), '10.0.0.1')
+
+    def test_uses_rightmost_forwarded_entry_when_trusted(self):
+        # A client can forge the left entries; the proxy appends the real one.
+        request = self.make_request(
+            REMOTE_ADDR='10.0.0.1', HTTP_X_FORWARDED_FOR='6.6.6.6, 203.0.113.10',
+        )
+
+        with self.settings(TRUST_X_FORWARDED_FOR=True):
+            self.assertEqual(client_ip(request), '203.0.113.10')
+
+    def test_falls_back_to_remote_addr_without_forwarded_header(self):
+        request = self.make_request(REMOTE_ADDR='10.0.0.1')
+
+        with self.settings(TRUST_X_FORWARDED_FOR=True):
+            self.assertEqual(client_ip(request), '10.0.0.1')

@@ -144,8 +144,8 @@ def dashboard(request):
 
 
 # Each sync spends Breaking Point API quota and writes to the database, so
-# only staff may trigger it; anonymous visitors are sent to the admin login.
-@staff_member_required
+# only staff may trigger it; everyone else is sent to the login page.
+@staff_member_required(login_url='login')
 @require_POST
 def refresh_betting_lines(request):
     season = latest_season()

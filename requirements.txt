@@ -5,5 +5,6 @@ python-dotenv
 requests
 django-tailwind[reload]
 django-htmx
+django-axes>=9.1,<10
 whitenoise
 certifi>=2026.10.19  # GHSA-6q48-6c7w-9gw2
