@@ -1,5 +1,7 @@
 from unittest.mock import MagicMock
 
+import requests
+
 from django.test import TestCase, override_settings
 
 from src.breakingpoint_client import BreakingPointClient, BreakingPointError, PAGE_SIZE
@@ -87,6 +89,33 @@ class BreakingPointClientPaginationTests(TestCase):
         client = make_client(session)
 
         with self.assertRaises(BreakingPointError):
+            client.fetch_all('widgets', {'select': '*'})
+
+
+    def test_fetch_all_wraps_server_errors(self):
+        session = MagicMock()
+        session.get.return_value = make_response(503, {'message': 'down'})
+        client = make_client(session)
+
+        with self.assertRaisesMessage(BreakingPointError, 'HTTP 503'):
+            client.fetch_all('widgets', {'select': '*'})
+
+    def test_fetch_all_wraps_connection_errors(self):
+        session = MagicMock()
+        session.get.side_effect = requests.ConnectionError('connection refused')
+        client = make_client(session)
+
+        with self.assertRaisesMessage(BreakingPointError, 'Could not reach'):
+            client.fetch_all('widgets', {'select': '*'})
+
+    def test_fetch_all_wraps_invalid_json(self):
+        response = make_response(200, None)
+        response.json.side_effect = ValueError('not json')
+        session = MagicMock()
+        session.get.return_value = response
+        client = make_client(session)
+
+        with self.assertRaisesMessage(BreakingPointError, 'invalid JSON'):
             client.fetch_all('widgets', {'select': '*'})
 
 

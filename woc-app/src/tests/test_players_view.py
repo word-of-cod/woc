@@ -91,3 +91,20 @@ class PlayersViewTests(TestCase):
             response,
             'No 2026 player data imported for this team.',
         )
+
+    def test_players_page_defaults_to_latest_season_with_data(self):
+        CompetitionStage.objects.create(
+            name='Major 1',
+            season=2027,
+            start_date=date(2027, 1, 1),
+            end_date=date(2027, 2, 28),
+        )
+
+        response = self.client.get(reverse('players'))
+
+        self.assertEqual(response.context['season'], 2027)
+
+    def test_players_page_ignores_invalid_season(self):
+        response = self.client.get(reverse('players'), {'season': 'abc'})
+
+        self.assertEqual(response.context['season'], 2026)

@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -224,7 +225,7 @@ class DashboardViewTests(TestCase):
         self.assertContains(response, 'Example Player')
         self.assertContains(response, 'Recent results')
         self.assertContains(response, 'Hacienda')
-        self.assertContains(response, 'Update betting lines')
+        self.assertNotContains(response, 'Update betting lines')  # staff-only
         self.assertContains(response, 'Team A vs. Team B')
 
     def test_dashboard_handles_no_data(self):
@@ -421,6 +422,39 @@ class RefreshBettingLinesViewTests(TestCase):
             start_date=date(2026, 1, 1),
             end_date=date(2026, 2, 28),
         )
+        self.staff_user = get_user_model().objects.create_user(
+            username='staff', password='unused-password', is_staff=True,
+        )
+        self.client.force_login(self.staff_user)
+
+    @patch('src.views.sync_breakingpoint_stats')
+    def test_anonymous_post_redirects_to_login_without_syncing(self, mock_sync):
+        self.client.logout()
+
+        response = self.client.post(reverse('refresh_betting_lines'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('admin:login'), response['Location'])
+        mock_sync.assert_not_called()
+
+    @patch('src.views.sync_breakingpoint_stats')
+    def test_non_staff_post_redirects_to_login_without_syncing(self, mock_sync):
+        regular_user = get_user_model().objects.create_user(
+            username='regular', password='unused-password',
+        )
+        self.client.force_login(regular_user)
+
+        response = self.client.post(reverse('refresh_betting_lines'))
+
+        self.assertEqual(response.status_code, 302)
+        mock_sync.assert_not_called()
+
+    def test_dashboard_shows_refresh_button_only_to_staff(self):
+        refresh_url = reverse('refresh_betting_lines')
+        self.assertContains(self.client.get(reverse('dashboard')), refresh_url)
+
+        self.client.logout()
+        self.assertNotContains(self.client.get(reverse('dashboard')), refresh_url)
 
     def test_get_is_not_allowed(self):
         response = self.client.get(reverse('refresh_betting_lines'))
@@ -468,3 +502,22 @@ class RefreshBettingLinesViewTests(TestCase):
         messages = list(response.context['messages'])
         self.assertEqual(len(messages), 1)
         self.assertIn('Add at least one competition stage and player', str(messages[0]))
+
+
+@override_settings(
+    SECURE_SSL_REDIRECT=True,
+    SECURE_REDIRECT_EXEMPT=[r'^healthz/$'],
+    ALLOWED_HOSTS=['healthcheck.railway.app', 'woc.example.com'],
+)
+class HealthcheckTests(TestCase):
+    def test_healthcheck_answers_plain_http_without_redirect(self):
+        response = self.client.get('/healthz/', HTTP_HOST='healthcheck.railway.app')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'ok')
+
+    def test_other_pages_still_redirect_to_https(self):
+        response = self.client.get(reverse('dashboard'), HTTP_HOST='woc.example.com')
+
+        self.assertEqual(response.status_code, 301)
+        self.assertTrue(response['Location'].startswith('https://'))

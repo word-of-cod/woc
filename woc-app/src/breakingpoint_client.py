@@ -44,20 +44,35 @@ class BreakingPointClient:
             headers = self._headers()
             headers['Range-Unit'] = 'items'
             headers['Range'] = f'{start}-{start + PAGE_SIZE - 1}'
-            response = self.session.get(
-                f'{self.base_url}/{table}',
-                params=params,
-                headers=headers,
-                timeout=30,
-            )
+            try:
+                response = self.session.get(
+                    f'{self.base_url}/{table}',
+                    params=params,
+                    headers=headers,
+                    timeout=30,
+                )
+            except requests.RequestException as exc:
+                raise BreakingPointError(f'Could not reach Breaking Point: {exc}') from exc
             if response.status_code == 401:
                 raise BreakingPointError(
                     'Breaking Point rejected the access token (401). It likely '
                     'expired — grab a fresh one from the site and update '
                     'BREAKINGPOINT_ACCESS_TOKEN in .env.'
                 )
-            response.raise_for_status()
-            page = response.json()
+            if not 200 <= response.status_code < 300:
+                raise BreakingPointError(
+                    f'Breaking Point returned HTTP {response.status_code} for {table}.'
+                )
+            try:
+                page = response.json()
+            except ValueError as exc:
+                raise BreakingPointError(
+                    f'Breaking Point returned invalid JSON for {table}.'
+                ) from exc
+            if not isinstance(page, list):
+                raise BreakingPointError(
+                    f'Breaking Point returned an unexpected response for {table}.'
+                )
             rows.extend(page)
             if len(page) < PAGE_SIZE:
                 break

@@ -14,12 +14,14 @@
             </p>
         </div>
 
+        {% if user.is_staff %}
         <form method="post" action="{% url 'refresh_betting_lines' %}">
             {% csrf_token %}
             <button type="submit" class="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-400/20">
                 Update betting lines
             </button>
         </form>
+        {% endif %}
     </div>
 
     <!-- Map picker -->

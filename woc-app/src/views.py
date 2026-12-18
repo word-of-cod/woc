@@ -1,6 +1,8 @@
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .algorithm import find_edges
@@ -140,6 +142,9 @@ def dashboard(request):
     )
 
 
+# Each sync spends Breaking Point API quota and writes to the database, so
+# only staff may trigger it; anonymous visitors are sent to the admin login.
+@staff_member_required
 @require_POST
 def refresh_betting_lines(request):
     season = latest_season()
@@ -175,11 +180,17 @@ def refresh_betting_lines(request):
     return redirect('dashboard')
 
 
-def players(request):
+def requested_season(request) -> int:
+    """Season from ?season=, falling back to the newest season with data."""
+    default = latest_season() or timezone.now().year
     try:
-        season = int(request.GET.get('season', 2026))
+        return int(request.GET.get('season', default))
     except (TypeError, ValueError):
-        season = 2026
+        return default
+
+
+def players(request):
+    season = requested_season(request)
 
     players_by_team = {
         normalize_team_name(team_name): {
@@ -232,10 +243,7 @@ def players(request):
 
 
 def teams(request):
-    try:
-        season = int(request.GET.get('season', latest_season() or 2026))
-    except (TypeError, ValueError):
-        season = latest_season() or 2026
+    season = requested_season(request)
 
     teams = team_summaries_for_season(season=season)
     for placement, team in enumerate(teams, start=1):

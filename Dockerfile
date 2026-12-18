@@ -23,8 +23,10 @@ RUN python -m pip install --no-cache-dir -r requirements.txt \
 
 COPY woc-app/ .
 
-RUN python manage.py tailwind build
-RUN python manage.py collectstatic --noinput
+# Settings require a secret key when DEBUG is off; these build steps never
+# sign anything, so a throwaway key scoped to each RUN is enough.
+RUN DJANGO_SECRET_KEY=build-only python manage.py tailwind build
+RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput
 
 RUN useradd --create-home appuser && chown -R appuser:appuser /app
 USER appuser
