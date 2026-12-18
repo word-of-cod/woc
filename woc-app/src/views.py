@@ -1,7 +1,8 @@
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.views import redirect_to_login
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -143,11 +144,15 @@ def dashboard(request):
     )
 
 
-# Each sync spends Breaking Point API quota and writes to the database, so
-# only staff may trigger it; everyone else is sent to the login page.
-@staff_member_required(login_url='login')
 @require_POST
 def refresh_betting_lines(request):
+    # Each sync spends Breaking Point API quota and writes to the database, so
+    # only staff may trigger it. Everyone else goes to the login page, which
+    # sends them back to the dashboard: this URL is POST-only, so returning
+    # here after logging in would just be a 405.
+    if not request.user.is_staff:
+        return redirect_to_login(reverse('dashboard'), login_url='login')
+
     season = latest_season()
     player_tags = known_player_tags()
 

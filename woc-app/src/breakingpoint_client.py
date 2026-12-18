@@ -53,6 +53,10 @@ class BreakingPointClient:
                 )
             except requests.RequestException as exc:
                 raise BreakingPointError(f'Could not reach Breaking Point: {exc}') from exc
+            if response.status_code == 416:
+                # PostgREST: the requested range starts past the last row, which
+                # happens when the previous page was exactly PAGE_SIZE long.
+                break
             if response.status_code == 401:
                 raise BreakingPointError(
                     'Breaking Point rejected the access token (401). It likely '

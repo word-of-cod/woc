@@ -17,7 +17,7 @@
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
 
-            {% if user.is_authenticated and next %}
+            {% if user.is_authenticated and not user.is_staff and next %}
             <p class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
                 You're logged in as {{ user.get_username }}, but that account doesn't have staff access. Log in with a staff account to continue.
             </p>

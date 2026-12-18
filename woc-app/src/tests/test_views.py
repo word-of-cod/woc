@@ -445,6 +445,26 @@ class RefreshBettingLinesViewTests(TestCase):
         self.client.force_login(self.staff_user)
 
     @patch('src.views.sync_breakingpoint_stats')
+    def test_login_after_expired_session_returns_to_dashboard_not_405(self, mock_sync):
+        # A staff member's session expires and they press the button on an
+        # old page. After logging in they must land somewhere that works:
+        # the sync URL only accepts POST, so redirecting back to it is a 405.
+        self.client.logout()
+
+        response = self.client.post(reverse('refresh_betting_lines'))
+        login_url = response['Location']
+        self.assertTrue(login_url.startswith(reverse('login')))
+
+        login = self.client.post(login_url, {
+            'username': 'staff',
+            'password': 'unused-password',
+            'next': self.client.get(login_url).context['next'],
+        })
+
+        self.assertRedirects(login, reverse('dashboard'), fetch_redirect_response=False)
+        mock_sync.assert_not_called()
+
+    @patch('src.views.sync_breakingpoint_stats')
     def test_anonymous_post_redirects_to_login_without_syncing(self, mock_sync):
         self.client.logout()
 
@@ -593,6 +613,17 @@ class LoginViewTests(TestCase):
         )
 
         self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
+
+    def test_staff_warning_only_shown_to_logged_in_non_staff(self):
+        warning = "doesn't have staff access"
+        url = reverse('login') + '?next=' + reverse('dashboard')
+
+        self.client.force_login(self.user)  # staff
+        self.assertNotContains(self.client.get(url), warning)
+
+        regular = get_user_model().objects.create_user(username='regular', password='x')
+        self.client.force_login(regular)
+        self.assertContains(self.client.get(url), warning)
 
     def test_invalid_login_shows_error(self):
         response = self.client.post(

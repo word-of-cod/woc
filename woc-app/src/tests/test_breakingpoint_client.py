@@ -119,6 +119,23 @@ class BreakingPointClientPaginationTests(TestCase):
             client.fetch_all('widgets', {'select': '*'})
 
 
+class BreakingPointClientRangeEndTests(TestCase):
+    def test_range_past_the_end_after_exactly_full_page_ends_pagination(self):
+        # When a table holds exactly PAGE_SIZE rows, the next ranged request
+        # starts past the end; PostgREST answers 416, which means "no more rows".
+        full_page = [{'id': i} for i in range(PAGE_SIZE)]
+        session = MagicMock()
+        session.get.side_effect = [
+            make_response(206, full_page),
+            make_response(416, {'message': 'Requested range not satisfiable'}),
+        ]
+        client = make_client(session)
+
+        rows = client.fetch_all('widgets', {'select': '*'})
+
+        self.assertEqual(len(rows), PAGE_SIZE)
+
+
 class BreakingPointClientQueryBuildingTests(TestCase):
     def test_fetch_player_stats_builds_expected_params(self):
         session = MagicMock()
